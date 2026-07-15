@@ -1,0 +1,6 @@
+{
+  "name": "EpiSynth AI Platform",
+  "description": "Production-grade AI-powered Systematic Review Platform for health and medical research, incorporating PRISMA, GRADE, and Cochrane methodology.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

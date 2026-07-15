@@ -1,0 +1,276 @@
+{
+  "CoordinatorAgent": {
+    "title": "Coordinator Agent Configuration and Consensus Rules",
+    "description": "Orchestrates multi-agent pipelines, tracks global systematic review workflows, handles reviewer assignments, and resolves conflicts using standardized consensus models.",
+    "inputs": {
+      "review_id": { "type": "string", "format": "uuid" },
+      "stage": { "type": "string", "enum": ["protocol_defined", "literature_imported", "screening_completed", "data_extracted", "bias_modeled", "meta_analyzed", "report_drafted"] },
+      "arbitration_rules": {
+        "type": "object",
+        "properties": {
+          "min_reviewers": { "type": "integer", "default": 2 },
+          "force_consensus_on": { "type": "array", "items": { "type": "string", "enum": ["exclusion", "extraction_dispute", "bias_conflict"] } },
+          "arbitrator_fallback": { "type": "string", "enum": ["principal_investigator", "ai_coordinator", "third_party_reviewer"] }
+        }
+      }
+    },
+    "outputs": {
+      "workflow_state": {
+        "type": "object",
+        "properties": {
+          "is_locked": { "type": "boolean" },
+          "pending_resolutions": { "type": "integer" },
+          "assigned_tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "agent_id": { "type": "string" },
+                "task_type": { "type": "string" },
+                "status": { "type": "string", "enum": ["pending", "in_progress", "completed", "failed"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "SearchAgent": {
+    "title": "Search & Deduplication Agent Contract",
+    "description": "Converts clinical PICO variables into structured boolean search strings for index APIs (PubMed, OpenAlex, EuropePMC), standardizes schemas, and implements high-throughput deduplication (Title/Abstract/DOI hash pairings).",
+    "inputs": {
+      "pico_parameters": {
+        "type": "object",
+        "properties": {
+          "population": { "type": "string" },
+          "intervention": { "type": "string" },
+          "comparator": { "type": "string" },
+          "outcomes": { "type": "string" }
+        },
+        "required": ["population", "intervention", "comparator", "outcomes"]
+      },
+      "target_databases": {
+        "type": "array",
+        "items": { "type": "string", "enum": ["pubmed", "openalex", "europe_pmc", "crossref", "semantic_scholar"] }
+      },
+      "date_range": {
+        "type": "object",
+        "properties": {
+          "start_year": { "type": "integer" },
+          "end_year": { "type": "integer" }
+        }
+      }
+    },
+    "outputs": {
+      "boolean_query": { "type": "string" },
+      "retrieved_count": { "type": "integer" },
+      "deduplicated_count": { "type": "integer" },
+      "papers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "doi": { "type": "string" },
+            "title": { "type": "string" },
+            "authors": { "type": "string" },
+            "year": { "type": "integer" },
+            "journal": { "type": "string" },
+            "abstract": { "type": "string" },
+            "provider_source": { "type": "string" },
+            "dedup_signature": { "type": "string" }
+          },
+          "required": ["title", "authors", "year", "abstract", "provider_source", "dedup_signature"]
+        }
+      }
+    }
+  },
+  "ScreeningAgent": {
+    "title": "Screening Agent Decision Matrix Contract",
+    "description": "Classifies deduplicated literature abstracts against inclusion and exclusion criteria, recording detailed reasoning, confidence ratios, and assigning conflict flags.",
+    "inputs": {
+      "study": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "abstract": { "type": "string" }
+        },
+        "required": ["title", "abstract"]
+      },
+      "eligibility_rules": {
+        "type": "object",
+        "properties": {
+          "inclusion": { "type": "array", "items": { "type": "string" } },
+          "exclusion": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["inclusion", "exclusion"]
+      }
+    },
+    "outputs": {
+      "decision": { "type": "string", "enum": ["approve", "exclude", "conflict_needs_human"] },
+      "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+      "matched_inclusion_criteria": { "type": "array", "items": { "type": "string" } },
+      "violated_exclusion_criteria": { "type": "array", "items": { "type": "string" } },
+      "rationale": { "type": "string" }
+    }
+  },
+  "ExtractionAgent": {
+    "title": "Extraction Agent Variable & Provenance Matrix Contract",
+    "description": "Extracts clinical trial metrics (sample sizes, baseline attributes, interventions, and numerical outcomes) and links them directly to text segments, PDF coordinates, and paragraph sources.",
+    "inputs": {
+      "paper_fulltext_or_abstract": { "type": "string" },
+      "target_variables": { "type": "array", "items": { "type": "string" } }
+    },
+    "outputs": {
+      "study_variables": {
+        "type": "object",
+        "properties": {
+          "sample_size_total": { "type": "integer" },
+          "sample_size_intervention": { "type": "integer" },
+          "sample_size_comparator": { "type": "integer" },
+          "intervention_details": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "provenance": {
+                "type": "object",
+                "properties": {
+                  "text_quote": { "type": "string" },
+                  "page": { "type": "integer" },
+                  "section": { "type": "string" },
+                  "bounding_box": { "type": "string" }
+                }
+              }
+            }
+          },
+          "comparator_details": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "provenance": {
+                "type": "object",
+                "properties": { "text_quote": { "type": "string" }, "page": { "type": "integer" }, "section": { "type": "string" } }
+              }
+            }
+          },
+          "primary_outcome": {
+            "type": "object",
+            "properties": {
+              "outcome_name": { "type": "string" },
+              "intervention_events": { "type": "integer" },
+              "intervention_total": { "type": "integer" },
+              "comparator_events": { "type": "integer" },
+              "comparator_total": { "type": "integer" },
+              "value_representation": { "type": "string" },
+              "provenance": {
+                "type": "object",
+                "properties": { "text_quote": { "type": "string" }, "page": { "type": "integer" }, "table_source": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "required": ["sample_size_total", "intervention_details", "comparator_details", "primary_outcome"]
+      },
+      "extraction_confidence_score": { "type": "number" }
+    }
+  },
+  "RiskOfBiasAgent": {
+    "title": "Cochrane Risk of Bias 2 (RoB 2) Agent Contract",
+    "description": "Performs critical quality appraisal for RCTs across the five standard Cochrane domains, demanding direct textual provenance for each judgment.",
+    "inputs": {
+      "extraction_matrix": { "type": "object" },
+      "study_text": { "type": "string" }
+    },
+    "outputs": {
+      "bias_domains": {
+        "type": "object",
+        "properties": {
+          "domain_1_randomization_process": {
+            "type": "object",
+            "properties": {
+              "judgment": { "type": "string", "enum": ["Low", "Some concerns", "High"] },
+              "rationale": { "type": "string" },
+              "provenance_quote": { "type": "string" }
+            },
+            "required": ["judgment", "rationale", "provenance_quote"]
+          },
+          "domain_2_deviations_from_intended_interventions": {
+            "type": "object",
+            "properties": {
+              "judgment": { "type": "string", "enum": ["Low", "Some concerns", "High"] },
+              "rationale": { "type": "string" },
+              "provenance_quote": { "type": "string" }
+            }
+          },
+          "domain_3_missing_outcome_data": {
+            "type": "object",
+            "properties": {
+              "judgment": { "type": "string", "enum": ["Low", "Some concerns", "High"] },
+              "rationale": { "type": "string" },
+              "provenance_quote": { "type": "string" }
+            }
+          },
+          "domain_4_measurement_of_outcome": {
+            "type": "object",
+            "properties": {
+              "judgment": { "type": "string", "enum": ["Low", "Some concerns", "High"] },
+              "rationale": { "type": "string" },
+              "provenance_quote": { "type": "string" }
+            }
+          },
+          "domain_5_selection_of_reported_result": {
+            "type": "object",
+            "properties": {
+              "judgment": { "type": "string", "enum": ["Low", "Some concerns", "High"] },
+              "rationale": { "type": "string" },
+              "provenance_quote": { "type": "string" }
+            }
+          }
+        },
+        "required": ["domain_1_randomization_process"]
+      },
+      "overall_bias_rating": { "type": "string", "enum": ["Low", "Some concerns", "High"] },
+      "overall_bias_summary": { "type": "string" }
+    }
+  },
+  "WritingAgent": {
+    "title": "GRADE Summary of Findings & Report Writing Agent Contract",
+    "description": "Compiles qualitative and quantitative evidence profiles, calculates evidence strength downgrades, and writes Cochrane abstracts and PRISMA 2020 manuscripts.",
+    "inputs": {
+      "review_pico": { "type": "object" },
+      "studies": { "type": "array", "items": { "type": "object" } },
+      "bias_ratings": { "type": "array", "items": { "type": "object" } },
+      "meta_analysis_results": { "type": "object" }
+    },
+    "outputs": {
+      "cochrane_abstract": {
+        "type": "object",
+        "properties": {
+          "background": { "type": "string" },
+          "methods": { "type": "string" },
+          "results": { "type": "string" },
+          "conclusions": { "type": "string" }
+        },
+        "required": ["background", "methods", "results", "conclusions"]
+      },
+      "prisma_narrative": { "type": "string" },
+      "clinical_discussion_draft": { "type": "string" },
+      "grade_summary_findings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "clinical_outcome": { "type": "string" },
+            "number_of_studies_n": { "type": "string" },
+            "risk_of_bias_downgrade": { "type": "string", "enum": ["None", "Serious", "Very Serious"] },
+            "inconsistency_downgrade": { "type": "string", "enum": ["None", "Serious", "Very Serious"] },
+            "indirectness_downgrade": { "type": "string", "enum": ["None", "Serious", "Very Serious"] },
+            "imprecision_downgrade": { "type": "string", "enum": ["None", "Serious", "Very Serious"] },
+            "overall_grade_certainty": { "type": "string", "enum": ["High", "Moderate", "Low", "Very Low"] },
+            "certainty_justification": { "type": "string" }
+          },
+          "required": ["clinical_outcome", "number_of_studies_n", "overall_grade_certainty", "certainty_justification"]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,137 @@
+# ============================================================================
+# EpiSynth AI v2: Production Microservices Orchestration
+# Docker Compose Deployment Configuration
+# ============================================================================
+
+version: "3.8"
+
+networks:
+  episynth_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  qdrant_data:
+
+services:
+  # 1. Reverse Proxy / API Gateway (Kong / Nginx)
+  api_gateway:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth_service
+      - search_service
+      - extraction_service
+      - statistics_service
+    networks:
+      - episynth_network
+
+  # 2. Keycloak Identity Broker / Auth Service
+  auth_service:
+    image: jboss/keycloak:latest
+    environment:
+      - KEYCLOAK_USER=admin
+      - KEYCLOAK_PASSWORD=episynth_secure_admin
+      - DB_VENDOR=POSTGRES
+      - DB_ADDR=postgres_db
+      - DB_DATABASE=episynth_auth
+    depends_on:
+      - postgres_db
+    networks:
+      - episynth_network
+
+  # 3. Search & Literature Provider Service
+  search_service:
+    build:
+      context: ./services/search
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://admin:secure_db_pass@postgres_db:5432/episynth
+      - REDIS_URL=redis://redis_broker:6379/0
+    depends_on:
+      - postgres_db
+      - redis_broker
+    networks:
+      - episynth_network
+
+  # 4. Asynchronous PDF Extraction & Segmentation Service
+  pdf_extraction_service:
+    build:
+      context: ./services/extraction
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://admin:secure_db_pass@postgres_db:5432/episynth
+      - REDIS_URL=redis://redis_broker:6379/0
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      - postgres_db
+      - redis_broker
+    networks:
+      - episynth_network
+
+  # 5. R Quantitative Statistics Service
+  statistics_service:
+    build:
+      context: ./services/statistics
+      dockerfile: Dockerfile
+    networks:
+      - episynth_network
+
+  # 6. Celery / Dramatiq Background Worker Pool
+  background_worker:
+    build:
+      context: ./services/workers
+      dockerfile: Dockerfile
+    command: worker --concurrency=4 --loglevel=INFO
+    environment:
+      - DATABASE_URL=postgresql://admin:secure_db_pass@postgres_db:5432/episynth
+      - REDIS_URL=redis://redis_broker:6379/0
+      - QDRANT_URL=http://qdrant_vector:6333
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      - postgres_db
+      - redis_broker
+      - qdrant_vector
+    networks:
+      - episynth_network
+
+  # 7. Postgres relational db (pgvector enabled)
+  postgres_db:
+    image: ankane/pgvector:v0.5.1
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secure_db_pass
+      - POSTGRES_DB=episynth
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - episynth_network
+
+  # 8. Redis Job Queue & Cache
+  redis_broker:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - episynth_network
+
+  # 9. Qdrant High-Performance Semantic Vector Database
+  qdrant_vector:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - episynth_network

@@ -1,0 +1,94 @@
+{
+  "StudyImported": {
+    "description": "Fired when a bibliographic study record is retrieved, cleaned, and deduplicated from external adapters (e.g. PubMed). Useful for launching downstream embedding generations.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "event_id": { "type": "string", "format": "uuid" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "review_id": { "type": "string", "format": "uuid" },
+        "study_id": { "type": "string", "format": "uuid" },
+        "doi": { "type": "string" },
+        "title": { "type": "string" },
+        "authors": { "type": "string" },
+        "year": { "type": "integer" },
+        "abstract": { "type": "string" },
+        "provider_source": { "type": "string", "enum": ["PubMed", "OpenAlex", "EuropePMC", "Crossref"] }
+      },
+      "required": ["event_id", "timestamp", "review_id", "study_id", "title", "abstract"]
+    }
+  },
+  "PDFUploaded": {
+    "description": "Fired when a clinical trial PDF is uploaded by a researcher. Triggers asynchronous background workers for PDF text structure parsing and OCR fallback.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "event_id": { "type": "string", "format": "uuid" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "study_id": { "type": "string", "format": "uuid" },
+        "storage_bucket_uri": { "type": "string" },
+        "file_size_bytes": { "type": "integer" },
+        "uploaded_by": { "type": "string" }
+      },
+      "required": ["event_id", "timestamp", "study_id", "storage_bucket_uri"]
+    }
+  },
+  "ExtractionCompleted": {
+    "description": "Fired when the Extraction Agent finishes processing a study's clinical variable records. Prompts reviewers to audit the proposed variables.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "event_id": { "type": "string", "format": "uuid" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "study_id": { "type": "string", "format": "uuid" },
+        "extraction_matrix_id": { "type": "string", "format": "uuid" },
+        "confidence_score": { "type": "number" },
+        "variables_extracted_count": { "type": "integer" }
+      },
+      "required": ["event_id", "timestamp", "study_id", "extraction_matrix_id", "confidence_score"]
+    }
+  },
+  "RiskOfBiasCompleted": {
+    "description": "Fired when the Risk of Bias Agent completes quality appraisal across the 5 Cochrane domains. Notifies the Principal Investigator to verify judgments.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "event_id": { "type": "string", "format": "uuid" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "study_id": { "type": "string", "format": "uuid" },
+        "rob_id": { "type": "string", "format": "uuid" },
+        "overall_judgment": { "type": "string", "enum": ["Low", "Some concerns", "High"] }
+      },
+      "required": ["event_id", "timestamp", "study_id", "rob_id", "overall_judgment"]
+    }
+  },
+  "MetaAnalysisCompleted": {
+    "description": "Fired when the Statistician/AI Agent runs quantitative pooling on extracted trial variables. Emits fixed & random pooled effect sizes, prompting report generation.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "event_id": { "type": "string", "format": "uuid" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "review_id": { "type": "string", "format": "uuid" },
+        "random_effects_estimate": { "type": "string" },
+        "heterogeneity_i_squared": { "type": "string" },
+        "studies_pooled_count": { "type": "integer" }
+      },
+      "required": ["event_id", "timestamp", "review_id", "random_effects_estimate", "studies_pooled_count"]
+    }
+  },
+  "ReportGenerated": {
+    "description": "Fired when the Writing Agent compiles the final GRADE summary tables, PRISMA flow text, and Cochrane Abstract. Prepares the workspace for manuscript export.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "event_id": { "type": "string", "format": "uuid" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "review_id": { "type": "string", "format": "uuid" },
+        "grade_outcomes_count": { "type": "integer" },
+        "manuscript_length_words": { "type": "integer" }
+      },
+      "required": ["event_id", "timestamp", "review_id", "grade_outcomes_count"]
+    }
+  }
+}

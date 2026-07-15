@@ -1,0 +1,115 @@
+{
+  "states": {
+    "PROJECT_CREATED": {
+      "on": {
+        "GENERATE_PROTOCOL": "PROTOCOL_GENERATION_PENDING"
+      },
+      "description": "Systematic review project workspace instantiated within organization bounds."
+    },
+    "PROTOCOL_GENERATION_PENDING": {
+      "on": {
+        "PROTOCOL_GENERATED": "PROTOCOL_DRAFT_REVIEW"
+      },
+      "description": "Protocol Agent formulating objectives, clinical PICO criteria, and search string vectors."
+    },
+    "PROTOCOL_DRAFT_REVIEW": {
+      "on": {
+        "PI_APPROVED": "PROTOCOL_APPROVED",
+        "REJECT_REVISE": "PROJECT_CREATED"
+      },
+      "description": "Human-in-the-Loop check: Principal Investigator reviewing pre-registered methodology standards."
+    },
+    "PROTOCOL_APPROVED": {
+      "on": {
+        "TRIGGER_DATABASE_SEARCH": "DATABASE_SEARCH_IN_PROGRESS"
+      },
+      "description": "Protocol successfully finalized. Ready for systematic bibliographic index retrieval."
+    },
+    "DATABASE_SEARCH_IN_PROGRESS": {
+      "on": {
+        "SEARCH_COMPLETED": "DEDUPLICATION_PENDING"
+      },
+      "description": "PubMed, OpenAlex, and EuropePMC adapters parallel-retrieving matching trial lists."
+    },
+    "DEDUPLICATION_PENDING": {
+      "on": {
+        "DEDUPLICATION_COMPLETED": "DUAL_SCREENING_ACTIVE"
+      },
+      "description": "Fusing duplicates using SHA-256 Title/Year signatures, DOI pairings, and journal normalization."
+    },
+    "DUAL_SCREENING_ACTIVE": {
+      "on": {
+        "SCREENING_DECISIONS_MATCHED": "SCREENING_COMPLETED",
+        "SCREENING_CONFLICTS_FOUND": "CONFLICT_ARBITRATION_PENDING"
+      },
+      "description": "Independent double-blind abstract screening (Reviewer A vs Reviewer B or Screening Agent)."
+    },
+    "CONFLICT_ARBITRATION_PENDING": {
+      "on": {
+        "CONFLICTS_RESOLVED_BY_COORDINATOR": "SCREENING_COMPLETED"
+      },
+      "description": "Disputed screening inclusions routed to Coordinator Agent/Principal Investigator for arbitration."
+    },
+    "SCREENING_COMPLETED": {
+      "on": {
+        "UPLOAD_TRIAL_PDFS": "PDF_EXTRACTION_PIPELINE_ACTIVE"
+      },
+      "description": "Inclusion cohort finalized. Requesting research publications full-text files."
+    },
+    "PDF_EXTRACTION_PIPELINE_ACTIVE": {
+      "on": {
+        "EXTRACTION_MATRIX_POPULATED": "DATA_EXTRACTION_AUDIT"
+      },
+      "description": "Asynchronous PDF section segmentation, OCR fallbacks, and variable capture by Extraction Agent."
+    },
+    "DATA_EXTRACTION_AUDIT": {
+      "on": {
+        "EXTRACTION_VERIFIED": "QUALITY_APPRAISAL_ACTIVE"
+      },
+      "description": "Human-in-the-Loop check: Reviewers verify extracted numerical and qualitative variables against sources."
+    },
+    "QUALITY_APPRAISAL_ACTIVE": {
+      "on": {
+        "COCHRANE_ROB_COMPLETED": "QUALITY_APPRAISAL_AUDIT"
+      },
+      "description": "Risk of Bias Agent evaluating trial methodology quality across Cochrane RoB 2 domains."
+    },
+    "QUALITY_APPRAISAL_AUDIT": {
+      "on": {
+        "ROB_CONFIRMED": "META_ANALYSIS_READY"
+      },
+      "description": "Human-in-the-Loop check: Principal Investigator signs off Cochrane risk-of-bias judgments."
+    },
+    "META_ANALYSIS_READY": {
+      "on": {
+        "RUN_STATISTICAL_SYNTHESIS": "META_ANALYSIS_COMPLETE"
+      },
+      "description": "Quantitative synthesis engine ready. Numerical event parameters mapped to statistics models."
+    },
+    "META_ANALYSIS_COMPLETE": {
+      "on": {
+        "TRIGGER_REPORT_WRITING": "REPORT_WRITING_IN_PROGRESS"
+      },
+      "description": "Meta-analysis complete. Fixed & random effect estimators, forest plots, and R scripts compiled."
+    },
+    "REPORT_WRITING_IN_PROGRESS": {
+      "on": {
+        "MANUSCRIPT_DRAFTED": "GRADE_EVALUATION_ACTIVE"
+      },
+      "description": "Writing Agent compiling PRISMA flow narratives, discussion, and structured abstract sections."
+    },
+    "GRADE_EVALUATION_ACTIVE": {
+      "on": {
+        "GRADE_TABLE_COMPILED": "FINAL_MANUSCRIPT_READY"
+      },
+      "description": "Evaluating overall certainty (High, Moderate, Low, Very Low) by running clinical GRADE rules."
+    },
+    "FINAL_MANUSCRIPT_READY": {
+      "on": {
+        "EXPORT_PRISMA_PDF": "FINAL_MANUSCRIPT_READY",
+        "ARCHIVE_PROJECT": "PROJECT_ARCHIVED"
+      },
+      "description": "Systematic review completed. Fully compliant with GRADE/PRISMA standards, ready for publish."
+    }
+  }
+}

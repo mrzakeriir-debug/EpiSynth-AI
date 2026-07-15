@@ -1,0 +1,146 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "EpiSynth AI v2 Multi-Service API Specification",
+    "description": "Enterprise microservice contracts powering the EpiSynth systematic clinical review platform. Coordinates auth, research planning, search, data extraction, and quantitative meta-analyses.",
+    "version": "2.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.episynth.com/v2",
+      "description": "API Gateway Entrypoint"
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "summary": "User Authenticate & RBAC token issuance",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string" },
+                  "password": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JWT issued with user-specific systematic roles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": { "type": "string" },
+                    "role": { "type": "string", "enum": ["Administrator", "Principal Investigator", "Reviewer", "Statistician"] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects": {
+      "post": {
+        "summary": "Create a new Systematic Review project workspace",
+        "responses": {
+          "201": { "description": "Project created" }
+        }
+      },
+      "get": {
+        "summary": "List review workspaces within organization boundaries"
+      }
+    },
+    "/protocol/generate": {
+      "post": {
+        "summary": "Trigger Protocol Agent to formulate PROSPERO registration drafts",
+        "responses": {
+          "200": { "description": "Formulated PRISMA-P draft protocol" }
+        }
+      }
+    },
+    "/search/fetch": {
+      "post": {
+        "summary": "Trigger high-throughput searches across adapters with standard parameters",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "review_id": { "type": "string" },
+                  "databases": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Search triggered. Runs asynchronously, publishing 'StudyImported' events." }
+        }
+      }
+    },
+    "/screening/decide": {
+      "post": {
+        "summary": "Record dual-reviewer screening decision",
+        "responses": {
+          "200": { "description": "Decision successfully captured" }
+        }
+      }
+    },
+    "/pdf/upload": {
+      "post": {
+        "summary": "Upload trial PDF document to S3/Cloud Storage, triggering async OCR & parsing text structures",
+        "responses": {
+          "202": { "description": "PDF queued for processing, emits 'PDFUploaded' event" }
+        }
+      }
+    },
+    "/extraction/matrix": {
+      "get": {
+        "summary": "Get trial extraction matrix containing traceable provenance metadata",
+        "responses": {
+          "200": { "description": "Captured extraction values" }
+        }
+      },
+      "post": {
+        "summary": "Update or manually verify extraction variable",
+        "responses": {
+          "200": { "description": "Verification updated" }
+        }
+      }
+    },
+    "/rob/appraise": {
+      "post": {
+        "summary": "Evaluate trial using Cochrane RoB 2 domains",
+        "responses": {
+          "200": { "description": "Cochrane judgments generated with quotes" }
+        }
+      }
+    },
+    "/statistics/meta-analysis": {
+      "post": {
+        "summary": "Trigger R server to run metafor fixed & random effect estimates",
+        "responses": {
+          "200": { "description": "Pooled estimates, funnel bias & R scripts" }
+        }
+      }
+    },
+    "/reporting/grade-profile": {
+      "post": {
+        "summary": "Compile GRADE Summary of Findings and download formal PRISMA files",
+        "responses": {
+          "200": { "description": "GRADE manuscript and report profiles generated" }
+        }
+      }
+    }
+  }
+}

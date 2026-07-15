@@ -7,6 +7,7 @@ import {
   ListChecks, Download, Server
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import V2ArchitectureExplorer from "./components/V2ArchitectureExplorer";
 
 // Types for Systematic Review Workspace
 interface Study {
@@ -152,7 +153,7 @@ const PRESET_TOPICS = [
 
 export default function App() {
   // Navigation tabs based on PRISMA workflow
-  const [activeTab, setActiveTab] = useState<"protocol" | "search" | "prisma" | "extraction" | "bias" | "synthesis" | "grade">("protocol");
+  const [activeTab, setActiveTab] = useState<"protocol" | "search" | "prisma" | "extraction" | "bias" | "synthesis" | "grade" | "architecture">("protocol");
   
   // Core State
   const [selectedPreset, setSelectedPreset] = useState(0);
@@ -792,6 +793,7 @@ Imprecision: ${g.imprecisionExplanation}
               { id: "bias", label: "5. Risk of Bias", icon: AlertTriangle, active: Object.keys(biasAssessments).length > 0 },
               { id: "synthesis", label: "6. Meta-Analysis", icon: TrendingUp, active: !!metaAnalysis },
               { id: "grade", label: "7. Report & GRADE", icon: Award, active: !!draftReport },
+              { id: "architecture", label: "8. Production v2 Specification", icon: Server, active: true },
             ].map(tab => {
               const Icon = tab.icon;
               const isActiveTab = activeTab === tab.id;
@@ -1842,6 +1844,19 @@ Imprecision: ${g.imprecisionExplanation}
 
                     </div>
                   )}
+                </motion.div>
+              )}
+
+              {/* TAB 8: PRODUCTION V2 SPECIFICATION EXPLORER */}
+              {activeTab === "architecture" && (
+                <motion.div
+                  key="architecture"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="flex-1 flex flex-col gap-5"
+                >
+                  <V2ArchitectureExplorer />
                 </motion.div>
               )}
             </AnimatePresence>
